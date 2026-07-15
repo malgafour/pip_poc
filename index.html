@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PiP Dashboard + Live BTC + Chatbot</title>
+  <title>PiP Dashboard</title>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -19,8 +19,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      transition: padding 0.3s;
     }
-    button {
+    button#openPiPBtn {
       background: #E60000;
       color: white;
       border: none;
@@ -32,7 +33,7 @@
       transition: 0.2s;
       box-shadow: 0 4px 10px rgba(230,0,0,0.3);
     }
-    button:hover {
+    button#openPiPBtn:hover {
       background: #c50000;
       transform: scale(1.02);
     }
@@ -42,12 +43,14 @@
       max-width: 700px;
       padding: 20px;
       margin-top: 20px;
+      background: #f4f6fb;
+      border-radius: 16px;
     }
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 15px;
       flex-wrap: wrap;
     }
     .header h2 {
@@ -61,6 +64,149 @@
       border-radius: 40px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
+
+    /* ===== CUSTOM TITLE BAR ===== */
+    .custom-titlebar {
+      display: none;
+      background: #1a1a1a;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 12px 12px 0 0;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      -webkit-app-region: drag;
+      cursor: default;
+      margin: -20px -20px 15px -20px;
+      height: 44px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 100;
+    }
+    .custom-titlebar .titlebar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .custom-titlebar .titlebar-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .custom-titlebar .titlebar-dot.red { background: #ff5f56; }
+    .custom-titlebar .titlebar-dot.yellow { background: #ffbd2e; }
+    .custom-titlebar .titlebar-dot.green { background: #27c93f; }
+    .custom-titlebar .titlebar-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: 0.3px;
+      color: #eee;
+      margin-left: 6px;
+    }
+    .custom-titlebar .titlebar-actions {
+      display: flex;
+      gap: 12px;
+      -webkit-app-region: no-drag;
+    }
+    .custom-titlebar .titlebar-actions span {
+      cursor: pointer;
+      font-size: 1.1rem;
+      opacity: 0.6;
+      transition: 0.2s;
+      padding: 0 4px;
+    }
+    .custom-titlebar .titlebar-actions span:hover {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+    .custom-titlebar .titlebar-actions .close-btn:hover {
+      color: #ff5f56;
+    }
+    .custom-titlebar .titlebar-actions .min-btn:hover {
+      color: #ffbd2e;
+    }
+
+    /* ===== PiP MODE STYLES ===== */
+    .pip-mode {
+      padding: 0 !important;
+      background: #f4f6fb;
+      overflow: hidden;
+    }
+    .pip-mode .dashboard {
+      display: block !important;
+      padding: 20px;
+      margin: 0;
+      max-width: 100%;
+      border-radius: 0;
+      min-height: 100vh;
+      background: #f4f6fb;
+    }
+    .pip-mode .custom-titlebar {
+      display: flex !important;
+    }
+    .pip-mode button#openPiPBtn {
+      display: none;
+    }
+    /* Hide scrollbar in PiP for cleaner look */
+    .pip-mode::-webkit-scrollbar {
+      width: 0;
+      background: transparent;
+    }
+    .pip-mode {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    /* ===== NAVBAR ===== */
+    .navbar {
+      background: white;
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin-bottom: 18px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      border: 1px solid rgba(0,0,0,0.03);
+    }
+    .navbar button.nav-btn {
+      background: transparent;
+      color: #444;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: none;
+      background: #f1f3f6;
+    }
+    .navbar button.nav-btn:hover {
+      background: #e8eaed;
+      transform: none;
+    }
+    .navbar button.nav-btn.active {
+      background: #E60000;
+      color: white;
+      box-shadow: 0 2px 8px rgba(230,0,0,0.25);
+    }
+
+    /* ===== ROUTE PAGES ===== */
+    .page {
+      display: none;
+      animation: fadeUp 0.25s ease;
+    }
+    .page.active-page {
+      display: block;
+    }
+    @keyframes fadeUp {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ---- cards ---- */
     .cards {
       display: grid;
       grid-template-columns: repeat(2,1fr);
@@ -71,7 +217,6 @@
       border-radius: 16px;
       padding: 18px 15px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.04);
-      transition: 0.2s;
       border: 1px solid rgba(0,0,0,0.02);
     }
     .card h4 {
@@ -88,6 +233,13 @@
       font-weight: 700;
       line-height: 1.2;
     }
+    .timer-display {
+      font-size: 28px;
+      color: #E60000;
+      font-weight: 700;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
     .price-badge {
       background: #f0f2f5;
       padding: 4px 12px;
@@ -99,7 +251,7 @@
       margin-top: 6px;
     }
     .chart-container {
-      margin-top: 24px;
+      margin-top: 16px;
       background: white;
       padding: 18px 15px 10px;
       border-radius: 16px;
@@ -109,12 +261,6 @@
     canvas {
       height: 180px !important;
       width: 100% !important;
-    }
-    .pip-mode .dashboard {
-      display: block !important;
-    }
-    .pip-mode button {
-      display: none;
     }
     .live-dot {
       display: inline-block;
@@ -131,9 +277,9 @@
       100% { opacity: 0.5; transform: scale(0.95); }
     }
 
-    /* ---------- CHATBOT STYLES ---------- */
+    /* ===== CHATBOT ===== */
     .chat-container {
-      margin-top: 20px;
+      margin-top: 16px;
       background: white;
       border-radius: 16px;
       padding: 12px;
@@ -160,7 +306,7 @@
       background: #f8f9fc;
       border-radius: 12px;
       padding: 10px;
-      height: 120px;
+      height: 110px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -187,9 +333,7 @@
       align-self: flex-start;
       border-bottom-left-radius: 4px;
     }
-    .chat-msg.bot strong {
-      color: #E60000;
-    }
+    .chat-msg.bot strong { color: #E60000; }
     .chat-input-row {
       display: flex;
       gap: 8px;
@@ -202,7 +346,6 @@
       border-radius: 40px;
       font-size: 0.9rem;
       outline: none;
-      transition: 0.2s;
     }
     .chat-input-row input:focus {
       border-color: #E60000;
@@ -217,17 +360,11 @@
       font-weight: 600;
       cursor: pointer;
       font-size: 0.9rem;
-      transition: 0.2s;
       box-shadow: none;
     }
     .chat-input-row button:hover {
       background: #c50000;
       transform: scale(1.02);
-    }
-    .chat-input-row button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
     }
     .typing-indicator {
       font-size: 0.8rem;
@@ -235,65 +372,150 @@
       padding: 4px 12px;
       align-self: flex-start;
     }
-    /* scrollbar */
-    .chat-box::-webkit-scrollbar {
-      width: 4px;
+    .chat-box::-webkit-scrollbar { width: 4px; }
+    .chat-box::-webkit-scrollbar-thumb { background: #ccc; border-radius: 8px; }
+
+    /* ===== ROUTE PAGES extra ===== */
+    .route-demo-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+      border: 1px solid rgba(0,0,0,0.02);
+      margin-top: 12px;
     }
-    .chat-box::-webkit-scrollbar-thumb {
-      background: #ccc;
-      border-radius: 8px;
+    .route-demo-card h3 {
+      color: #E60000;
+      margin-bottom: 8px;
+    }
+    .route-demo-card p {
+      color: #555;
+      line-height: 1.6;
+    }
+    .route-demo-card ul {
+      padding-left: 20px;
+      color: #444;
+    }
+    .route-demo-card li { margin: 4px 0; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 500px) {
+      .cards {
+        grid-template-columns: 1fr;
+      }
+      .navbar button.nav-btn {
+        font-size: 0.75rem;
+        padding: 6px 12px;
+      }
     }
   </style>
 </head>
 <body>
 
-<button id="openPiPBtn">🚀 Open Dashboard + Live BTC + Chatbot</button>
+<button id="openPiPBtn">🚀 Open Dashboard + Custom Header</button>
 
 <div id="dashboard" class="dashboard">
+  <!-- ===== CUSTOM TITLE BAR ===== -->
+  <div class="custom-titlebar" id="customTitlebar">
+    <div class="titlebar-left">
+      <span class="titlebar-dot red"></span>
+      <span class="titlebar-dot yellow"></span>
+      <span class="titlebar-dot green"></span>
+      <span class="titlebar-title">📊 Agent Dashboard</span>
+    </div>
+    <div class="titlebar-actions">
+      <span class="min-btn" id="minimizeBtn" title="Minimize">─</span>
+      <span class="close-btn" id="closeBtn" title="Close">✕</span>
+    </div>
+  </div>
+
   <div class="header">
-    <h2>📊 Agent Live <span style="font-size:0.8rem; background:#e8eaed; padding:2px 12px; border-radius:20px; margin-left:8px;">BTC/USDT</span></h2>
+    <h2>📊 Agent Live</h2>
     <div class="clock" id="clock">--:--:--</div>
   </div>
 
-  <div class="cards">
-    <div class="card">
-      <h4>⏳ Countdown</h4>
-      <div class="number" id="countdown">10</div>
+  <!-- ===== NAVBAR ===== -->
+  <div class="navbar" id="navbar">
+    <button class="nav-btn active" data-route="home">🏠 Home</button>
+    <button class="nav-btn" data-route="metrics">📈 Metrics</button>
+    <button class="nav-btn" data-route="chat">💬 Chat</button>
+    <button class="nav-btn" data-route="settings">⚙️ Settings</button>
+  </div>
+
+  <!-- ===== ROUTE: HOME ===== -->
+  <div id="page-home" class="page active-page">
+    <div class="cards">
+      <div class="card">
+        <h4>⏱️ Session Timer</h4>
+        <div class="timer-display" id="timerDisplay">00:00</div>
+      </div>
+      <div class="card">
+        <h4>₿ Live Price</h4>
+        <div class="number" id="btcPrice">--</div>
+        <div class="price-badge" id="priceChange">▲ 0.00%</div>
+      </div>
+      <div class="card">
+        <h4>📈 SLA</h4>
+        <div class="number" id="sla">92%</div>
+      </div>
+      <div class="card">
+        <h4>⭐ CSAT</h4>
+        <div class="number" id="csat">4.7</div>
+      </div>
     </div>
-    <div class="card">
-      <h4>₿ Live Price</h4>
-      <div class="number" id="btcPrice">--</div>
-      <div class="price-badge" id="priceChange">▲ 0.00%</div>
-    </div>
-    <div class="card">
-      <h4>📈 SLA</h4>
-      <div class="number" id="sla">92%</div>
-    </div>
-    <div class="card">
-      <h4>⭐ CSAT</h4>
-      <div class="number" id="csat">4.7</div>
+    <div class="chart-container">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-weight:500; color:#444;">Price history (last 20 trades)</span>
+        <span style="font-size:0.75rem; background:#e8f5e9; padding:2px 10px; border-radius:20px; color:#2e7d32;"><span class="live-dot"></span>live</span>
+      </div>
+      <canvas id="myChart"></canvas>
     </div>
   </div>
 
-  <div class="chart-container">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <span style="font-weight:500; color:#444;">Price history (last 20 trades)</span>
-      <span style="font-size:0.75rem; background:#e8f5e9; padding:2px 10px; border-radius:20px; color:#2e7d32;"><span class="live-dot"></span>live</span>
+  <!-- ===== ROUTE: METRICS ===== -->
+  <div id="page-metrics" class="page">
+    <div class="route-demo-card">
+      <h3>📊 Detailed Metrics</h3>
+      <p>Real-time performance indicators from your dashboard.</p>
+      <ul>
+        <li><strong>Session Time:</strong> <span id="metricTimer">00:00</span></li>
+        <li><strong>Avg Handle Time:</strong> <span id="metricAHT">--</span></li>
+        <li><strong>SLA:</strong> <span id="metricSLA">--</span></li>
+        <li><strong>CSAT:</strong> <span id="metricCSAT">--</span></li>
+        <li><strong>BTC Price:</strong> <span id="metricBTC">--</span></li>
+      </ul>
+      <p style="margin-top:8px; font-size:0.85rem; color:#888;">🔄 Updates every 2 seconds</p>
     </div>
-    <canvas id="myChart"></canvas>
   </div>
 
-  <!-- ========== CHATBOT ========== -->
-  <div class="chat-container">
-    <div class="chat-header">
-      💬 Assistant <span>online</span>
+  <!-- ===== ROUTE: CHAT ===== -->
+  <div id="page-chat" class="page">
+    <div class="chat-container" style="margin-top:0;">
+      <div class="chat-header">
+        💬 Assistant <span>online</span>
+      </div>
+      <div class="chat-box" id="chatBox">
+        <div class="chat-msg bot">👋 Hey! Ask me about BTC price, dashboard, or just say hi.</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Type a message..." autocomplete="off">
+        <button id="chatSendBtn">Send</button>
+      </div>
     </div>
-    <div class="chat-box" id="chatBox">
-      <div class="chat-msg bot">👋 Hey! Ask me about BTC price, dashboard, or just say hi.</div>
-    </div>
-    <div class="chat-input-row">
-      <input type="text" id="chatInput" placeholder="Type a message..." autocomplete="off">
-      <button id="chatSendBtn">Send</button>
+  </div>
+
+  <!-- ===== ROUTE: SETTINGS ===== -->
+  <div id="page-settings" class="page">
+    <div class="route-demo-card">
+      <h3>⚙️ Settings</h3>
+      <p>Dashboard preferences (demo).</p>
+      <ul>
+        <li>🌙 Theme: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">Light</span></li>
+        <li>🔔 Notifications: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">On</span></li>
+        <li>📊 Default view: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">Home</span></li>
+        <li>🔄 Auto-refresh: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">2s</span></li>
+      </ul>
+      <p style="margin-top:12px; font-size:0.85rem; color:#888;">⚡ All settings are static for this demo.</p>
     </div>
   </div>
 </div>
@@ -306,24 +528,47 @@
     let ws = null;
     let lastPrice = 0;
     let priceHistory = [];
+    let currentRoute = 'home';
+    let timerSeconds = 0;
+    let timerInterval = null;
 
-    // ---------- COUNTDOWN ----------
-    let countdownValue = 10;
-    function startCountdown(doc, countdownEl) {
-      if (doc._countdownInterval) {
-        clearInterval(doc._countdownInterval);
-        doc._countdownInterval = null;
+    // ---------- TIMER (counts up from 0) ----------
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function startTimer(doc) {
+      // Clear any existing timer
+      if (doc._timerInterval) {
+        clearInterval(doc._timerInterval);
+        doc._timerInterval = null;
       }
-      countdownValue = 10;
-      if (countdownEl) countdownEl.textContent = countdownValue;
-      doc._countdownInterval = setInterval(() => {
-        countdownValue -= 1;
-        if (countdownEl) countdownEl.textContent = countdownValue > 0 ? countdownValue : '🚀 Done';
-        if (countdownValue <= 0) {
-          clearInterval(doc._countdownInterval);
-          doc._countdownInterval = null;
-        }
+      
+      // Reset timer for this document instance
+      timerSeconds = 0;
+      
+      // Update all timer displays in this document
+      updateTimerDisplays(doc);
+      
+      // Start the timer
+      doc._timerInterval = setInterval(() => {
+        timerSeconds++;
+        updateTimerDisplays(doc);
       }, 1000);
+    }
+
+    function updateTimerDisplays(doc) {
+      const formatted = formatTime(timerSeconds);
+      
+      // Update main timer display
+      const timerEl = doc.getElementById('timerDisplay');
+      if (timerEl) timerEl.textContent = formatted;
+      
+      // Update metrics page timer
+      const metricTimer = doc.getElementById('metricTimer');
+      if (metricTimer) metricTimer.textContent = formatted;
     }
 
     // ---------- BINANCE WS ----------
@@ -368,27 +613,24 @@
       };
     }
 
-    // ---------- CHATBOT LOGIC (simple rule-based) ----------
+    // ---------- CHATBOT ----------
     function getBotReply(msg) {
       const lower = msg.toLowerCase();
       if (lower.includes('price') || lower.includes('btc') || lower.includes('bitcoin')) {
-        if (lastPrice > 0) {
-          return `💰 Current BTC price is <strong>$${lastPrice.toFixed(2)}</strong> (USDT) <small>at ${new Date().toLocaleTimeString()}</small>.`;
-        } else {
-          return `⏳ Waiting for price data... try again in a moment.`;
-        }
+        if (lastPrice > 0) return `💰 Current BTC price is <strong>$${lastPrice.toFixed(2)}</strong> (USDT).`;
+        else return `⏳ Waiting for price data... try again in a moment.`;
+      } else if (lower.includes('timer') || lower.includes('session') || lower.includes('time')) {
+        return `⏱️ Session timer is at <strong>${formatTime(timerSeconds)}</strong> since the dashboard opened.`;
       } else if (lower.includes('hi') || lower.includes('hello') || lower.includes('hey')) {
-        return `👋 Hello! I'm your dashboard assistant. Ask me about BTC price or anything!`;
+        return `👋 Hello! I'm your dashboard assistant. Ask me about BTC price, timer, or anything!`;
       } else if (lower.includes('sla') || lower.includes('csat') || lower.includes('dashboard')) {
-        return `📊 SLA is around 92-98% and CSAT is ~4.7/5. All metrics update live!`;
-      } else if (lower.includes('countdown') || lower.includes('timer')) {
-        return `⏳ The countdown shows remaining seconds until "Done" — it resets when you open the dashboard.`;
+        return `📊 SLA is around 92-98% and CSAT ~4.7/5. All metrics update live!`;
       } else if (lower.includes('thanks') || lower.includes('thank')) {
         return `🙌 You're welcome! Happy to help.`;
       } else if (lower.includes('help')) {
-        return `🤖 I can answer about: BTC price, dashboard metrics, countdown, SLA, CSAT. Just ask!`;
+        return `🤖 I can answer about: BTC price, session timer, dashboard metrics, SLA, CSAT. Just ask!`;
       } else {
-        return `🤔 Hmm, I'm not sure about that. Try asking about "BTC price", "dashboard", or "help".`;
+        return `🤔 Hmm, I'm not sure about that. Try asking about "BTC price", "timer", "dashboard", or "help".`;
       }
     }
 
@@ -396,6 +638,7 @@
       const chatBox = doc.getElementById('chatBox');
       const input = doc.getElementById('chatInput');
       const sendBtn = doc.getElementById('chatSendBtn');
+      if (!chatBox || !input || !sendBtn) return;
 
       function addMessage(text, sender) {
         const div = doc.createElement('div');
@@ -413,7 +656,6 @@
         input.disabled = true;
         sendBtn.disabled = true;
 
-        // Simulate bot "typing"
         const typing = doc.createElement('div');
         typing.className = 'typing-indicator';
         typing.textContent = '⏳ thinking...';
@@ -421,7 +663,6 @@
         chatBox.scrollTop = chatBox.scrollHeight;
 
         setTimeout(() => {
-          // remove typing
           if (typing.parentNode) typing.remove();
           const reply = getBotReply(msg);
           addMessage(reply, 'bot');
@@ -432,21 +673,76 @@
       }
 
       sendBtn.addEventListener('click', handleSend);
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') handleSend();
-      });
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSend(); });
 
-      // store reference for cleanup
       doc._chatCleanup = function() {
         sendBtn.removeEventListener('click', handleSend);
       };
+    }
+
+    // ---------- ROUTING ----------
+    function navigateTo(route, doc) {
+      if (!doc) return;
+      const pages = doc.querySelectorAll('.page');
+      pages.forEach(p => p.classList.remove('active-page'));
+
+      const target = doc.getElementById(`page-${route}`);
+      if (target) target.classList.add('active-page');
+
+      const btns = doc.querySelectorAll('.nav-btn');
+      btns.forEach(b => b.classList.remove('active'));
+      const activeBtn = doc.querySelector(`.nav-btn[data-route="${route}"]`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      currentRoute = route;
+    }
+
+    function setupNav(doc) {
+      const btns = doc.querySelectorAll('.nav-btn');
+      btns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          const route = this.getAttribute('data-route');
+          navigateTo(route, doc);
+        });
+      });
+    }
+
+    // ---------- CUSTOM TITLE BAR CONTROLS ----------
+    function setupTitlebar(doc) {
+      const closeBtn = doc.getElementById('closeBtn');
+      const minBtn = doc.getElementById('minimizeBtn');
+
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function() {
+          if (pipWindow) {
+            pipWindow.close();
+          }
+        });
+      }
+
+      if (minBtn) {
+        minBtn.addEventListener('click', function() {
+          if (pipWindow) {
+            const currentWidth = pipWindow.innerWidth || 500;
+            const currentHeight = pipWindow.innerHeight || 740;
+            pipWindow.resizeTo(200, 100);
+            setTimeout(() => {
+              pipWindow.resizeTo(currentWidth, currentHeight);
+            }, 800);
+          }
+        });
+      }
     }
 
     // ---------- DASHBOARD INIT ----------
     function initDashboard(doc, isPiP = false) {
       const dashboard = doc.getElementById('dashboard');
       if (!dashboard) return;
-      if (isPiP) doc.body.classList.add('pip-mode');
+      
+      if (isPiP) {
+        doc.body.classList.add('pip-mode');
+        setupTitlebar(doc);
+      }
       dashboard.style.display = 'block';
 
       // clock
@@ -493,9 +789,8 @@
         }
       }
 
-      // countdown
-      const countdownEl = doc.getElementById('countdown');
-      if (countdownEl) startCountdown(doc, countdownEl);
+      // Start the timer (counts up from 0)
+      startTimer(doc);
 
       // price update function
       function updatePriceUI(price, history) {
@@ -519,6 +814,9 @@
           }
           doc._chartInstance.update();
         }
+
+        const metricBTC = doc.getElementById('metricBTC');
+        if (metricBTC) metricBTC.textContent = '$' + price.toFixed(2);
       }
 
       doc._binanceUpdate = updatePriceUI;
@@ -538,31 +836,54 @@
         updatePriceUI(lastPrice, priceHistory);
       }
 
-      // random SLA/CSAT updates
+      // random updates for metrics & cards
       if (doc._updateInterval) clearInterval(doc._updateInterval);
       doc._updateInterval = setInterval(() => {
+        const sla = (90 + Math.random() * 10).toFixed(1);
+        const csat = (4 + Math.random()).toFixed(2);
+        const aht = `${2+Math.floor(Math.random()*4)}:${Math.floor(Math.random()*60).toString().padStart(2,'0')}`;
+        const calls = Math.floor(Math.random() * 300);
+
         const slaEl = doc.getElementById('sla');
-        if (slaEl) slaEl.textContent = (90 + Math.random() * 10).toFixed(1) + '%';
+        if (slaEl) slaEl.textContent = sla + '%';
         const csatEl = doc.getElementById('csat');
-        if (csatEl) csatEl.textContent = (4 + Math.random()).toFixed(2);
+        if (csatEl) csatEl.textContent = csat;
+
+        const mSLA = doc.getElementById('metricSLA');
+        if (mSLA) mSLA.textContent = sla + '%';
+        const mCSAT = doc.getElementById('metricCSAT');
+        if (mCSAT) mCSAT.textContent = csat;
+        const mAHT = doc.getElementById('metricAHT');
+        if (mAHT) mAHT.textContent = aht;
+        const mCalls = doc.getElementById('metricCalls');
+        if (mCalls) mCalls.textContent = calls;
       }, 2000);
 
-      // setup chatbot
+      setupNav(doc);
+      navigateTo('home', doc);
       setupChatbot(doc);
     }
 
     // ---------- OPEN PiP ----------
     async function openPiP() {
       if (!('documentPictureInPicture' in window)) {
-        alert('Document Picture-in-Picture not supported.');
+        alert('Document Picture-in-Picture is not supported in this browser.');
         return;
       }
       try {
         pipWindow = await window.documentPictureInPicture.requestWindow({
-          width: 480,
-          height: 680
+          width: 520,
+          height: 760
         });
+        
+        // Copy styles and meta
         pipWindow.document.head.innerHTML = document.head.innerHTML;
+        
+        // Add viewport meta for proper sizing
+        const meta = pipWindow.document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, initial-scale=1.0';
+        pipWindow.document.head.appendChild(meta);
 
         const originalDashboard = document.getElementById('dashboard');
         if (!originalDashboard) return;
@@ -579,7 +900,7 @@
           const doc = pipWindow.document;
           if (doc._clockInterval) clearInterval(doc._clockInterval);
           if (doc._updateInterval) clearInterval(doc._updateInterval);
-          if (doc._countdownInterval) clearInterval(doc._countdownInterval);
+          if (doc._timerInterval) clearInterval(doc._timerInterval);
           if (doc._chartInstance) {
             doc._chartInstance.destroy();
             doc._chartInstance = null;
@@ -589,16 +910,24 @@
           pipWindow = null;
         });
 
+        // Try to hide the URL bar by scrolling
+        setTimeout(() => {
+          if (pipWindow) {
+            pipWindow.scrollTo(0, 1);
+          }
+        }, 100);
+
       } catch (err) {
         console.warn('PiP error:', err);
-        alert('Could not open PiP.');
+        alert('Could not open PiP window. See console for details.');
       }
     }
 
     // ---------- MAIN ----------
     document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('openPiPBtn').addEventListener('click', openPiP);
-      console.log('🚀 Click button to open PiP with Live BTC + Chatbot');
+      console.log('🚀 Click button to open PiP with Session Timer (counts up from 0)');
+      console.log('ℹ️ Note: The browser URL bar will still be visible as it\'s part of the PiP window chrome.');
     });
 
     window.openPiP = openPiP;
