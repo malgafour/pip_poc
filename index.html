@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PiP Dashboard + Live BTC + Chatbot</title>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    body {
+      background: #f4f6fb;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    button {
+      background: #E60000;
+      color: white;
+      border: none;
+      padding: 15px 35px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 600;
+      transition: 0.2s;
+      box-shadow: 0 4px 10px rgba(230,0,0,0.3);
+    }
+    button:hover {
+      background: #c50000;
+      transform: scale(1.02);
+    }
+    .dashboard {
+      display: none;
+      width: 100%;
+      max-width: 700px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .header h2 {
+      color: #E60000;
+      font-weight: 600;
+    }
+    .clock {
+      font-weight: bold;
+      background: white;
+      padding: 6px 16px;
+      border-radius: 40px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2,1fr);
+      gap: 15px;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 18px 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+      transition: 0.2s;
+      border: 1px solid rgba(0,0,0,0.02);
+    }
+    .card h4 {
+      color: #777;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+    }
+    .number {
+      font-size: 32px;
+      color: #E60000;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .price-badge {
+      background: #f0f2f5;
+      padding: 4px 12px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #222;
+      display: inline-block;
+      margin-top: 6px;
+    }
+    .chart-container {
+      margin-top: 24px;
+      background: white;
+      padding: 18px 15px 10px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+      border: 1px solid rgba(0,0,0,0.02);
+    }
+    canvas {
+      height: 180px !important;
+      width: 100% !important;
+    }
+    .pip-mode .dashboard {
+      display: block !important;
+    }
+    .pip-mode button {
+      display: none;
+    }
+    .live-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: #00c853;
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 0.5; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0.5; transform: scale(0.95); }
+    }
+
+    /* ---------- CHATBOT STYLES ---------- */
+    .chat-container {
+      margin-top: 20px;
+      background: white;
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+      border: 1px solid rgba(0,0,0,0.02);
+    }
+    .chat-header {
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chat-header span {
+      background: #e8f5e9;
+      padding: 2px 10px;
+      border-radius: 40px;
+      font-size: 0.7rem;
+      color: #2e7d32;
+    }
+    .chat-box {
+      background: #f8f9fc;
+      border-radius: 12px;
+      padding: 10px;
+      height: 120px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      border: 1px solid #eee;
+    }
+    .chat-msg {
+      padding: 6px 12px;
+      border-radius: 16px;
+      max-width: 85%;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+    .chat-msg.user {
+      background: #E60000;
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .chat-msg.bot {
+      background: #e9ecef;
+      color: #222;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .chat-msg.bot strong {
+      color: #E60000;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chat-input-row input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid #ddd;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: 0.2s;
+    }
+    .chat-input-row input:focus {
+      border-color: #E60000;
+      box-shadow: 0 0 0 3px rgba(230,0,0,0.1);
+    }
+    .chat-input-row button {
+      background: #E60000;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 40px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: 0.2s;
+      box-shadow: none;
+    }
+    .chat-input-row button:hover {
+      background: #c50000;
+      transform: scale(1.02);
+    }
+    .chat-input-row button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .typing-indicator {
+      font-size: 0.8rem;
+      color: #888;
+      padding: 4px 12px;
+      align-self: flex-start;
+    }
+    /* scrollbar */
+    .chat-box::-webkit-scrollbar {
+      width: 4px;
+    }
+    .chat-box::-webkit-scrollbar-thumb {
+      background: #ccc;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<button id="openPiPBtn">🚀 Open Dashboard + Live BTC + Chatbot</button>
+
+<div id="dashboard" class="dashboard">
+  <div class="header">
+    <h2>📊 Agent Live <span style="font-size:0.8rem; background:#e8eaed; padding:2px 12px; border-radius:20px; margin-left:8px;">BTC/USDT</span></h2>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h4>⏳ Countdown</h4>
+      <div class="number" id="countdown">10</div>
+    </div>
+    <div class="card">
+      <h4>₿ Live Price</h4>
+      <div class="number" id="btcPrice">--</div>
+      <div class="price-badge" id="priceChange">▲ 0.00%</div>
+    </div>
+    <div class="card">
+      <h4>📈 SLA</h4>
+      <div class="number" id="sla">92%</div>
+    </div>
+    <div class="card">
+      <h4>⭐ CSAT</h4>
+      <div class="number" id="csat">4.7</div>
+    </div>
+  </div>
+
+  <div class="chart-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <span style="font-weight:500; color:#444;">Price history (last 20 trades)</span>
+      <span style="font-size:0.75rem; background:#e8f5e9; padding:2px 10px; border-radius:20px; color:#2e7d32;"><span class="live-dot"></span>live</span>
+    </div>
+    <canvas id="myChart"></canvas>
+  </div>
+
+  <!-- ========== CHATBOT ========== -->
+  <div class="chat-container">
+    <div class="chat-header">
+      💬 Assistant <span>online</span>
+    </div>
+    <div class="chat-box" id="chatBox">
+      <div class="chat-msg bot">👋 Hey! Ask me about BTC price, dashboard, or just say hi.</div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" placeholder="Type a message..." autocomplete="off">
+      <button id="chatSendBtn">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ---------- GLOBALS ----------
+    let chartInstance = null;
+    let pipWindow = null;
+    let ws = null;
+    let lastPrice = 0;
+    let priceHistory = [];
+
+    // ---------- COUNTDOWN ----------
+    let countdownValue = 10;
+    function startCountdown(doc, countdownEl) {
+      if (doc._countdownInterval) {
+        clearInterval(doc._countdownInterval);
+        doc._countdownInterval = null;
+      }
+      countdownValue = 10;
+      if (countdownEl) countdownEl.textContent = countdownValue;
+      doc._countdownInterval = setInterval(() => {
+        countdownValue -= 1;
+        if (countdownEl) countdownEl.textContent = countdownValue > 0 ? countdownValue : '🚀 Done';
+        if (countdownValue <= 0) {
+          clearInterval(doc._countdownInterval);
+          doc._countdownInterval = null;
+        }
+      }, 1000);
+    }
+
+    // ---------- BINANCE WS ----------
+    function initBinanceWS(updateFn) {
+      if (ws && ws.readyState === WebSocket.OPEN) return;
+      if (ws) { try { ws.close(); } catch(e) {} ws = null; }
+
+      ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@trade');
+
+      ws.onopen = function() {
+        console.log('🔗 Binance WS connected');
+      };
+
+      ws.onmessage = function(event) {
+        try {
+          const data = JSON.parse(event.data);
+          if (data && data.p) {
+            const price = parseFloat(data.p);
+            if (!isNaN(price) && price > 0) {
+              lastPrice = price;
+              priceHistory.push(price);
+              if (priceHistory.length > 20) priceHistory.shift();
+              if (typeof updateFn === 'function') {
+                updateFn(price, priceHistory);
+              }
+            }
+          }
+        } catch (err) {}
+      };
+
+      ws.onerror = function(err) {
+        console.warn('WS error:', err);
+      };
+
+      ws.onclose = function() {
+        console.log('🔌 Binance WS closed');
+        setTimeout(() => {
+          if (pipWindow || document.getElementById('dashboard').style.display !== 'none') {
+            initBinanceWS(updateFn);
+          }
+        }, 3000);
+      };
+    }
+
+    // ---------- CHATBOT LOGIC (simple rule-based) ----------
+    function getBotReply(msg) {
+      const lower = msg.toLowerCase();
+      if (lower.includes('price') || lower.includes('btc') || lower.includes('bitcoin')) {
+        if (lastPrice > 0) {
+          return `💰 Current BTC price is <strong>$${lastPrice.toFixed(2)}</strong> (USDT) <small>at ${new Date().toLocaleTimeString()}</small>.`;
+        } else {
+          return `⏳ Waiting for price data... try again in a moment.`;
+        }
+      } else if (lower.includes('hi') || lower.includes('hello') || lower.includes('hey')) {
+        return `👋 Hello! I'm your dashboard assistant. Ask me about BTC price or anything!`;
+      } else if (lower.includes('sla') || lower.includes('csat') || lower.includes('dashboard')) {
+        return `📊 SLA is around 92-98% and CSAT is ~4.7/5. All metrics update live!`;
+      } else if (lower.includes('countdown') || lower.includes('timer')) {
+        return `⏳ The countdown shows remaining seconds until "Done" — it resets when you open the dashboard.`;
+      } else if (lower.includes('thanks') || lower.includes('thank')) {
+        return `🙌 You're welcome! Happy to help.`;
+      } else if (lower.includes('help')) {
+        return `🤖 I can answer about: BTC price, dashboard metrics, countdown, SLA, CSAT. Just ask!`;
+      } else {
+        return `🤔 Hmm, I'm not sure about that. Try asking about "BTC price", "dashboard", or "help".`;
+      }
+    }
+
+    function setupChatbot(doc) {
+      const chatBox = doc.getElementById('chatBox');
+      const input = doc.getElementById('chatInput');
+      const sendBtn = doc.getElementById('chatSendBtn');
+
+      function addMessage(text, sender) {
+        const div = doc.createElement('div');
+        div.className = `chat-msg ${sender}`;
+        div.innerHTML = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      function handleSend() {
+        const msg = input.value.trim();
+        if (!msg) return;
+        addMessage(msg, 'user');
+        input.value = '';
+        input.disabled = true;
+        sendBtn.disabled = true;
+
+        // Simulate bot "typing"
+        const typing = doc.createElement('div');
+        typing.className = 'typing-indicator';
+        typing.textContent = '⏳ thinking...';
+        chatBox.appendChild(typing);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        setTimeout(() => {
+          // remove typing
+          if (typing.parentNode) typing.remove();
+          const reply = getBotReply(msg);
+          addMessage(reply, 'bot');
+          input.disabled = false;
+          sendBtn.disabled = false;
+          input.focus();
+        }, 400 + Math.random() * 600);
+      }
+
+      sendBtn.addEventListener('click', handleSend);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleSend();
+      });
+
+      // store reference for cleanup
+      doc._chatCleanup = function() {
+        sendBtn.removeEventListener('click', handleSend);
+      };
+    }
+
+    // ---------- DASHBOARD INIT ----------
+    function initDashboard(doc, isPiP = false) {
+      const dashboard = doc.getElementById('dashboard');
+      if (!dashboard) return;
+      if (isPiP) doc.body.classList.add('pip-mode');
+      dashboard.style.display = 'block';
+
+      // clock
+      const clockEl = doc.getElementById('clock');
+      if (clockEl) {
+        if (doc._clockInterval) clearInterval(doc._clockInterval);
+        doc._clockInterval = setInterval(() => {
+          clockEl.textContent = new Date().toLocaleTimeString();
+        }, 1000);
+        clockEl.textContent = new Date().toLocaleTimeString();
+      }
+
+      // chart
+      const canvas = doc.getElementById('myChart');
+      if (canvas) {
+        if (doc._chartInstance) { doc._chartInstance.destroy(); doc._chartInstance = null; }
+        const ctx = canvas.getContext('2d');
+        doc._chartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19','20'],
+            datasets: [{
+              label: 'BTC price',
+              borderColor: '#E60000',
+              backgroundColor: 'rgba(230,0,0,0.08)',
+              fill: true,
+              tension: 0.3,
+              data: Array(20).fill(0)
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: false } }
+          }
+        });
+        if (doc._chartInstance && priceHistory.length > 0) {
+          const data = doc._chartInstance.data.datasets[0].data;
+          for (let i = 0; i < data.length; i++) {
+            data[i] = priceHistory[i] || lastPrice || 0;
+          }
+          doc._chartInstance.update();
+        }
+      }
+
+      // countdown
+      const countdownEl = doc.getElementById('countdown');
+      if (countdownEl) startCountdown(doc, countdownEl);
+
+      // price update function
+      function updatePriceUI(price, history) {
+        const priceEl = doc.getElementById('btcPrice');
+        if (priceEl) priceEl.textContent = '$' + price.toFixed(2);
+        const changeEl = doc.getElementById('priceChange');
+        if (changeEl && history.length >= 2) {
+          const first = history[0];
+          const last = history[history.length-1];
+          if (first && last) {
+            const diff = ((last - first) / first * 100);
+            const sign = diff >= 0 ? '▲' : '▼';
+            changeEl.textContent = `${sign} ${Math.abs(diff).toFixed(2)}%`;
+            changeEl.style.color = diff >= 0 ? '#2e7d32' : '#c62828';
+          }
+        }
+        if (doc._chartInstance && history.length > 0) {
+          const data = doc._chartInstance.data.datasets[0].data;
+          for (let i = 0; i < data.length; i++) {
+            data[i] = history[i] || history[history.length-1] || 0;
+          }
+          doc._chartInstance.update();
+        }
+      }
+
+      doc._binanceUpdate = updatePriceUI;
+
+      // start WS
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        initBinanceWS((price, history) => {
+          if (!window._activeDocs) window._activeDocs = new Set();
+          window._activeDocs.add(doc);
+          for (let d of window._activeDocs) {
+            if (d && d._binanceUpdate) {
+              d._binanceUpdate(price, history);
+            }
+          }
+        });
+      } else if (lastPrice > 0) {
+        updatePriceUI(lastPrice, priceHistory);
+      }
+
+      // random SLA/CSAT updates
+      if (doc._updateInterval) clearInterval(doc._updateInterval);
+      doc._updateInterval = setInterval(() => {
+        const slaEl = doc.getElementById('sla');
+        if (slaEl) slaEl.textContent = (90 + Math.random() * 10).toFixed(1) + '%';
+        const csatEl = doc.getElementById('csat');
+        if (csatEl) csatEl.textContent = (4 + Math.random()).toFixed(2);
+      }, 2000);
+
+      // setup chatbot
+      setupChatbot(doc);
+    }
+
+    // ---------- OPEN PiP ----------
+    async function openPiP() {
+      if (!('documentPictureInPicture' in window)) {
+        alert('Document Picture-in-Picture not supported.');
+        return;
+      }
+      try {
+        pipWindow = await window.documentPictureInPicture.requestWindow({
+          width: 480,
+          height: 680
+        });
+        pipWindow.document.head.innerHTML = document.head.innerHTML;
+
+        const originalDashboard = document.getElementById('dashboard');
+        if (!originalDashboard) return;
+        const cloned = originalDashboard.cloneNode(true);
+        cloned.id = 'dashboard';
+        pipWindow.document.body.appendChild(cloned);
+
+        initDashboard(pipWindow.document, true);
+
+        if (!window._activeDocs) window._activeDocs = new Set();
+        window._activeDocs.add(pipWindow.document);
+
+        pipWindow.addEventListener('pagehide', () => {
+          const doc = pipWindow.document;
+          if (doc._clockInterval) clearInterval(doc._clockInterval);
+          if (doc._updateInterval) clearInterval(doc._updateInterval);
+          if (doc._countdownInterval) clearInterval(doc._countdownInterval);
+          if (doc._chartInstance) {
+            doc._chartInstance.destroy();
+            doc._chartInstance = null;
+          }
+          if (doc._chatCleanup) doc._chatCleanup();
+          if (window._activeDocs) window._activeDocs.delete(doc);
+          pipWindow = null;
+        });
+
+      } catch (err) {
+        console.warn('PiP error:', err);
+        alert('Could not open PiP.');
+      }
+    }
+
+    // ---------- MAIN ----------
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('openPiPBtn').addEventListener('click', openPiP);
+      console.log('🚀 Click button to open PiP with Live BTC + Chatbot');
+    });
+
+    window.openPiP = openPiP;
+  })();
+</script>
+</body>
+</html>
