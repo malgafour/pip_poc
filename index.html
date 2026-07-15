@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PiP Dashboard</title>
+  <title>PiP Dashboard - BTC + Charts</title>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -40,7 +40,7 @@
     .dashboard {
       display: none;
       width: 100%;
-      max-width: 700px;
+      max-width: 750px;
       padding: 20px;
       margin-top: 20px;
       background: #f4f6fb;
@@ -63,6 +63,62 @@
       padding: 6px 16px;
       border-radius: 40px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    /* ===== CONNECTION STATUS BAR ===== */
+    .connection-status {
+      background: #e8f5e9;
+      color: #2e7d32;
+      padding: 8px 16px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      border-left: 4px solid #4caf50;
+      transition: all 0.3s ease;
+      flex-wrap: wrap;
+    }
+    .connection-status.disconnected {
+      background: #ffebee;
+      color: #c62828;
+      border-left-color: #f44336;
+      animation: pulseAlert 1.5s infinite;
+    }
+    @keyframes pulseAlert {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    .connection-status .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .connection-status .status-dot.online { background: #4caf50; }
+    .connection-status .status-dot.offline { background: #f44336; }
+    .connection-status .status-dot.connecting { background: #ff9800; animation: blink 0.8s infinite; }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .connection-status .status-text { flex: 1; }
+    .connection-status .retry-btn {
+      background: rgba(0,0,0,0.08);
+      border: none;
+      padding: 4px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: inherit;
+      transition: 0.2s;
+    }
+    .connection-status .retry-btn:hover {
+      background: rgba(0,0,0,0.15);
     }
 
     /* ===== CUSTOM TITLE BAR ===== */
@@ -131,7 +187,9 @@
     .pip-mode {
       padding: 0 !important;
       background: #f4f6fb;
-      overflow: hidden;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      max-height: 100vh;
     }
     .pip-mode .dashboard {
       display: block !important;
@@ -144,18 +202,26 @@
     }
     .pip-mode .custom-titlebar {
       display: flex !important;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
     }
     .pip-mode button#openPiPBtn {
       display: none;
     }
-    /* Hide scrollbar in PiP for cleaner look */
     .pip-mode::-webkit-scrollbar {
-      width: 0;
-      background: transparent;
+      width: 6px;
     }
-    .pip-mode {
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+    .pip-mode::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    .pip-mode::-webkit-scrollbar-thumb {
+      background: #E60000;
+      border-radius: 10px;
+    }
+    .pip-mode::-webkit-scrollbar-thumb:hover {
+      background: #c50000;
     }
 
     /* ===== NAVBAR ===== */
@@ -169,6 +235,9 @@
       flex-wrap: wrap;
       box-shadow: 0 4px 12px rgba(0,0,0,0.04);
       border: 1px solid rgba(0,0,0,0.03);
+      position: sticky;
+      top: 44px;
+      z-index: 999;
     }
     .navbar button.nav-btn {
       background: transparent;
@@ -206,85 +275,221 @@
       100% { opacity: 1; transform: translateY(0); }
     }
 
-    /* ---- cards ---- */
-    .cards {
+    /* ===== METRICS CARDS ===== */
+    .cards-grid {
       display: grid;
-      grid-template-columns: repeat(2,1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 15px;
+      margin-bottom: 16px;
     }
     .card {
       background: white;
       border-radius: 16px;
-      padding: 18px 15px;
+      padding: 18px 16px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.04);
       border: 1px solid rgba(0,0,0,0.02);
+      transition: opacity 0.3s, transform 0.2s;
     }
-    .card h4 {
+    .card.disabled {
+      opacity: 0.5;
+    }
+    .card .card-label {
       color: #777;
       font-weight: 500;
-      letter-spacing: 0.3px;
-      margin-bottom: 8px;
-      font-size: 0.9rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
     }
-    .number {
-      font-size: 32px;
-      color: #E60000;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-    .timer-display {
+    .card .card-value {
       font-size: 28px;
-      color: #E60000;
       font-weight: 700;
+      color: #E60000;
       line-height: 1.2;
-      font-variant-numeric: tabular-nums;
     }
-    .price-badge {
-      background: #f0f2f5;
-      padding: 4px 12px;
-      border-radius: 40px;
+    .card .card-value.btc {
+      color: #E60000;
+    }
+    .card .card-sub {
+      font-size: 0.75rem;
+      color: #888;
+      margin-top: 4px;
+    }
+    .card .card-change {
       font-size: 0.85rem;
       font-weight: 600;
-      color: #222;
+      padding: 2px 10px;
+      border-radius: 20px;
       display: inline-block;
-      margin-top: 6px;
+      margin-top: 4px;
     }
-    .chart-container {
-      margin-top: 16px;
+    .card .card-change.up {
+      color: #2e7d32;
+      background: #e8f5e9;
+    }
+    .card .card-change.down {
+      color: #c62828;
+      background: #ffebee;
+    }
+    .card .card-change.neutral {
+      color: #666;
+      background: #f0f2f5;
+    }
+
+    /* ===== CHART CARDS ===== */
+    .chart-card {
       background: white;
-      padding: 18px 15px 10px;
       border-radius: 16px;
+      padding: 16px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.04);
       border: 1px solid rgba(0,0,0,0.02);
+      transition: opacity 0.3s;
+      margin-bottom: 16px;
     }
-    canvas {
-      height: 180px !important;
+    .chart-card.disabled {
+      opacity: 0.5;
+    }
+    .chart-card .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .chart-card .chart-header .chart-title {
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #444;
+    }
+    .chart-card .chart-header .chart-badge {
+      font-size: 0.65rem;
+      padding: 2px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .chart-card .chart-header .chart-badge.live {
+      background: #ffebee;
+      color: #c62828;
+      animation: pulseAlert 1.5s infinite;
+    }
+    .chart-card .chart-header .chart-badge.static {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+    .chart-card canvas {
+      height: 140px !important;
       width: 100% !important;
     }
-    .live-dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      background: #00c853;
-      border-radius: 50%;
-      margin-right: 6px;
-      animation: pulse 1.2s infinite;
+
+    /* ===== STATS ROW ===== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    @keyframes pulse {
-      0% { opacity: 0.5; transform: scale(0.95); }
-      50% { opacity: 1; transform: scale(1.2); }
-      100% { opacity: 0.5; transform: scale(0.95); }
+    .stat-item {
+      background: white;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      border: 1px solid rgba(0,0,0,0.02);
+      transition: opacity 0.3s;
     }
+    .stat-item.disabled {
+      opacity: 0.5;
+    }
+    .stat-item .stat-label {
+      font-size: 0.7rem;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .stat-item .stat-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #222;
+      margin-top: 4px;
+    }
+    .stat-item .stat-value.live {
+      color: #E60000;
+      animation: pulseAlert 1.5s infinite;
+    }
+
+    /* ===== TIMELINE ===== */
+    .timeline-container {
+      background: white;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+      border: 1px solid rgba(0,0,0,0.02);
+      transition: opacity 0.3s;
+      margin-bottom: 16px;
+    }
+    .timeline-container.disabled {
+      opacity: 0.5;
+    }
+    .timeline-container .timeline-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .timeline-container .timeline-header h4 {
+      font-size: 0.9rem;
+      color: #333;
+    }
+    .timeline-container .timeline-header .live-badge {
+      font-size: 0.7rem;
+      background: #ffebee;
+      color: #c62828;
+      padding: 2px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      animation: pulseAlert 1.5s infinite;
+    }
+    .timeline-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #f5f5f5;
+      font-size: 0.85rem;
+    }
+    .timeline-item:last-child {
+      border-bottom: none;
+    }
+    .timeline-item .time {
+      color: #888;
+      font-size: 0.75rem;
+      min-width: 60px;
+    }
+    .timeline-item .event {
+      flex: 1;
+      margin: 0 12px;
+      color: #333;
+    }
+    .timeline-item .event .price {
+      font-weight: 600;
+      color: #E60000;
+    }
+    .timeline-item .event .direction {
+      font-weight: 600;
+    }
+    .timeline-item .event .direction.up { color: #2e7d32; }
+    .timeline-item .event .direction.down { color: #c62828; }
 
     /* ===== CHATBOT ===== */
     .chat-container {
-      margin-top: 16px;
       background: white;
       border-radius: 16px;
       padding: 12px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.04);
       border: 1px solid rgba(0,0,0,0.02);
+      transition: opacity 0.3s;
+    }
+    .chat-container.disabled {
+      opacity: 0.5;
     }
     .chat-header {
       font-weight: 600;
@@ -301,6 +506,10 @@
       border-radius: 40px;
       font-size: 0.7rem;
       color: #2e7d32;
+    }
+    .chat-header span.offline {
+      background: #ffebee;
+      color: #c62828;
     }
     .chat-box {
       background: #f8f9fc;
@@ -351,6 +560,10 @@
       border-color: #E60000;
       box-shadow: 0 0 0 3px rgba(230,0,0,0.1);
     }
+    .chat-input-row input:disabled {
+      background: #f5f5f5;
+      cursor: not-allowed;
+    }
     .chat-input-row button {
       background: #E60000;
       color: white;
@@ -362,9 +575,14 @@
       font-size: 0.9rem;
       box-shadow: none;
     }
-    .chat-input-row button:hover {
+    .chat-input-row button:hover:not(:disabled) {
       background: #c50000;
       transform: scale(1.02);
+    }
+    .chat-input-row button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
     }
     .typing-indicator {
       font-size: 0.8rem;
@@ -397,22 +615,48 @@
       color: #444;
     }
     .route-demo-card li { margin: 4px 0; }
+    .route-demo-card .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #f5f5f5;
+    }
+    .route-demo-card .metric-row:last-child {
+      border-bottom: none;
+    }
+    .route-demo-card .metric-row .label {
+      color: #666;
+    }
+    .route-demo-card .metric-row .value {
+      font-weight: 600;
+      color: #222;
+    }
 
     /* ===== RESPONSIVE ===== */
-    @media (max-width: 500px) {
-      .cards {
+    @media (max-width: 600px) {
+      .cards-grid {
         grid-template-columns: 1fr;
+      }
+      .stats-row {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .stat-item .stat-value {
+        font-size: 0.9rem;
       }
       .navbar button.nav-btn {
         font-size: 0.75rem;
         padding: 6px 12px;
+      }
+      .chart-card canvas {
+        height: 100px !important;
       }
     }
   </style>
 </head>
 <body>
 
-<button id="openPiPBtn">🚀 Open Dashboard + Custom Header</button>
+<button id="openPiPBtn">₿ Open Dashboard + BTC + Charts</button>
 
 <div id="dashboard" class="dashboard">
   <!-- ===== CUSTOM TITLE BAR ===== -->
@@ -421,7 +665,7 @@
       <span class="titlebar-dot red"></span>
       <span class="titlebar-dot yellow"></span>
       <span class="titlebar-dot green"></span>
-      <span class="titlebar-title">📊 Agent Dashboard</span>
+      <span class="titlebar-title">₿ BTC Dashboard</span>
     </div>
     <div class="titlebar-actions">
       <span class="min-btn" id="minimizeBtn" title="Minimize">─</span>
@@ -430,45 +674,96 @@
   </div>
 
   <div class="header">
-    <h2>📊 Agent Live</h2>
+    <h2>₿ Bitcoin Live</h2>
     <div class="clock" id="clock">--:--:--</div>
+  </div>
+
+  <!-- ===== CONNECTION STATUS ===== -->
+  <div class="connection-status" id="connectionStatus">
+    <span class="status-dot online" id="statusDot"></span>
+    <span class="status-text" id="statusText">🟢 Connected to Binance</span>
+    <button class="retry-btn" id="retryBtn" style="display:none;">🔄 Retry</button>
   </div>
 
   <!-- ===== NAVBAR ===== -->
   <div class="navbar" id="navbar">
     <button class="nav-btn active" data-route="home">🏠 Home</button>
-    <button class="nav-btn" data-route="metrics">📈 Metrics</button>
+    <button class="nav-btn" data-route="metrics">📊 Metrics</button>
     <button class="nav-btn" data-route="chat">💬 Chat</button>
     <button class="nav-btn" data-route="settings">⚙️ Settings</button>
   </div>
 
   <!-- ===== ROUTE: HOME ===== -->
   <div id="page-home" class="page active-page">
-    <div class="cards">
-      <div class="card">
-        <h4>⏱️ Session Timer</h4>
-        <div class="timer-display" id="timerDisplay">00:00</div>
+    <!-- Main Cards -->
+    <div class="cards-grid">
+      <div class="card" id="timerCard">
+        <div class="card-label">⏱️ Session Timer</div>
+        <div class="card-value" id="timerDisplay">00:00</div>
+        <div class="card-sub">Running since open</div>
       </div>
-      <div class="card">
-        <h4>₿ Live Price</h4>
-        <div class="number" id="btcPrice">--</div>
-        <div class="price-badge" id="priceChange">▲ 0.00%</div>
+      <div class="card" id="btcCard">
+        <div class="card-label">₿ BTC/USDT</div>
+        <div class="card-value btc" id="btcPrice">--</div>
+        <div class="card-change neutral" id="btcChange">▲ 0.00%</div>
       </div>
-      <div class="card">
-        <h4>📈 SLA</h4>
-        <div class="number" id="sla">92%</div>
+      <div class="card" id="volumeCard">
+        <div class="card-label">📊 24h Volume</div>
+        <div class="card-value" id="btcVolume">--</div>
+        <div class="card-sub" id="volumeChange">--</div>
       </div>
-      <div class="card">
-        <h4>⭐ CSAT</h4>
-        <div class="number" id="csat">4.7</div>
+      <div class="card" id="slaCard">
+        <div class="card-label">📈 SLA</div>
+        <div class="card-value" id="sla">92%</div>
+        <div class="card-sub">Service Level</div>
       </div>
     </div>
-    <div class="chart-container">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span style="font-weight:500; color:#444;">Price history (last 20 trades)</span>
-        <span style="font-size:0.75rem; background:#e8f5e9; padding:2px 10px; border-radius:20px; color:#2e7d32;"><span class="live-dot"></span>live</span>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-item" id="highStat">
+        <div class="stat-label">24h High</div>
+        <div class="stat-value" id="highPrice">--</div>
       </div>
-      <canvas id="myChart"></canvas>
+      <div class="stat-item" id="lowStat">
+        <div class="stat-label">24h Low</div>
+        <div class="stat-value" id="lowPrice">--</div>
+      </div>
+      <div class="stat-item" id="tradesStat">
+        <div class="stat-label">Trades (1m)</div>
+        <div class="stat-value live" id="tradeCount">0</div>
+      </div>
+    </div>
+
+    <!-- Chart 1: Price History -->
+    <div class="chart-card" id="priceChartCard">
+      <div class="chart-header">
+        <span class="chart-title">📈 Price History (30s)</span>
+        <span class="chart-badge live">● LIVE</span>
+      </div>
+      <canvas id="priceChart"></canvas>
+    </div>
+
+    <!-- Chart 2: Volume/Momentum -->
+    <div class="chart-card" id="volumeChartCard">
+      <div class="chart-header">
+        <span class="chart-title">📊 Trade Volume (30s)</span>
+        <span class="chart-badge live">● LIVE</span>
+      </div>
+      <canvas id="volumeChart"></canvas>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline-container" id="timelineContainer">
+      <div class="timeline-header">
+        <h4>🔄 Live Trade Feed</h4>
+        <span class="live-badge">● LIVE</span>
+      </div>
+      <div id="timelineList">
+        <div style="text-align:center; color:#888; padding:12px; font-size:0.85rem;">
+          ⏳ Waiting for trades...
+        </div>
+      </div>
     </div>
   </div>
 
@@ -476,26 +771,51 @@
   <div id="page-metrics" class="page">
     <div class="route-demo-card">
       <h3>📊 Detailed Metrics</h3>
-      <p>Real-time performance indicators from your dashboard.</p>
-      <ul>
-        <li><strong>Session Time:</strong> <span id="metricTimer">00:00</span></li>
-        <li><strong>Avg Handle Time:</strong> <span id="metricAHT">--</span></li>
-        <li><strong>SLA:</strong> <span id="metricSLA">--</span></li>
-        <li><strong>CSAT:</strong> <span id="metricCSAT">--</span></li>
-        <li><strong>BTC Price:</strong> <span id="metricBTC">--</span></li>
-      </ul>
-      <p style="margin-top:8px; font-size:0.85rem; color:#888;">🔄 Updates every 2 seconds</p>
+      <p>Real-time BTC market data and dashboard stats.</p>
+      <div class="metric-row">
+        <span class="label">BTC Price</span>
+        <span class="value" id="metricBTC">--</span>
+      </div>
+      <div class="metric-row">
+        <span class="label">24h Change</span>
+        <span class="value" id="metricChange">--</span>
+      </div>
+      <div class="metric-row">
+        <span class="label">24h High</span>
+        <span class="value" id="metricHigh">--</span>
+      </div>
+      <div class="metric-row">
+        <span class="label">24h Low</span>
+        <span class="value" id="metricLow">--</span>
+      </div>
+      <div class="metric-row">
+        <span class="label">24h Volume</span>
+        <span class="value" id="metricVolume">--</span>
+      </div>
+      <div class="metric-row">
+        <span class="label">Trades (last minute)</span>
+        <span class="value" id="metricTrades">0</span>
+      </div>
+      <div class="metric-row">
+        <span class="label">Session Timer</span>
+        <span class="value" id="metricTimer">00:00</span>
+      </div>
+      <div class="metric-row">
+        <span class="label">Connection</span>
+        <span class="value" id="metricConnection">🟢 Online</span>
+      </div>
+      <p style="margin-top:12px; font-size:0.85rem; color:#888;">🔄 Updates in real-time via WebSocket</p>
     </div>
   </div>
 
   <!-- ===== ROUTE: CHAT ===== -->
   <div id="page-chat" class="page">
-    <div class="chat-container" style="margin-top:0;">
+    <div class="chat-container" id="chatContainer" style="margin-top:0;">
       <div class="chat-header">
-        💬 Assistant <span>online</span>
+        💬 Assistant <span id="chatStatus">online</span>
       </div>
       <div class="chat-box" id="chatBox">
-        <div class="chat-msg bot">👋 Hey! Ask me about BTC price, dashboard, or just say hi.</div>
+        <div class="chat-msg bot">₿ Hey! Ask me about BTC price, market stats, or anything!</div>
       </div>
       <div class="chat-input-row">
         <input type="text" id="chatInput" placeholder="Type a message..." autocomplete="off">
@@ -513,7 +833,11 @@
         <li>🌙 Theme: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">Light</span></li>
         <li>🔔 Notifications: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">On</span></li>
         <li>📊 Default view: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">Home</span></li>
-        <li>🔄 Auto-refresh: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">2s</span></li>
+        <li>🔄 Auto-refresh: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">Real-time</span></li>
+        <li>📡 Data Source: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">Binance WebSocket</span></li>
+        <li>📈 Symbol: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">BTC/USDT</span></li>
+        <li>📊 Charts: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">Price + Volume</span></li>
+        <li>⏱️ Chart Update: <span style="background:#e8eaed; padding:0 12px; border-radius:40px;">Every 2 seconds</span></li>
       </ul>
       <p style="margin-top:12px; font-size:0.85rem; color:#888;">⚡ All settings are static for this demo.</p>
     </div>
@@ -523,36 +847,127 @@
 <script>
   (function() {
     // ---------- GLOBALS ----------
-    let chartInstance = null;
     let pipWindow = null;
     let ws = null;
-    let lastPrice = 0;
-    let priceHistory = [];
-    let currentRoute = 'home';
+    let reconnectAttempts = 0;
+    let isConnected = false;
     let timerSeconds = 0;
     let timerInterval = null;
+    let connectionCheckInterval = null;
+    
+    // BTC Data
+    let currentPrice = 0;
+    let priceHistory = [];
+    let volumeHistory = [];
+    let highPrice = 0;
+    let lowPrice = Infinity;
+    let volume24h = 0;
+    let tradeCount = 0;
+    let lastPrice = 0;
+    let timelineEntries = [];
+    let tradeCounter = 0;
 
-    // ---------- TIMER (counts up from 0) ----------
+    // Chart instances
+    let priceChartInstance = null;
+    let volumeChartInstance = null;
+
+    // Chart data arrays (30 points)
+    let chartPrices = new Array(30).fill(0);
+    let chartVolumes = new Array(30).fill(0);
+    
+    // Throttling: accumulate data and update every 2 seconds
+    let pendingPrice = 0;
+    let pendingVolume = 0;
+    let chartUpdateInterval = null;
+    let hasPendingUpdate = false;
+
+    // ---------- CONNECTION STATUS UI ----------
+    function updateConnectionStatus(doc) {
+      const statusBar = doc.getElementById('connectionStatus');
+      const statusDot = doc.getElementById('statusDot');
+      const statusText = doc.getElementById('statusText');
+      const retryBtn = doc.getElementById('retryBtn');
+      const chatStatus = doc.getElementById('chatStatus');
+      const metricConnection = doc.getElementById('metricConnection');
+
+      if (!statusBar) return;
+
+      if (isConnected) {
+        statusDot.className = 'status-dot online';
+        statusText.textContent = '🟢 Connected to Binance';
+        retryBtn.style.display = 'none';
+        if (chatStatus) { chatStatus.textContent = 'online'; chatStatus.className = ''; }
+        if (metricConnection) metricConnection.textContent = '🟢 Online';
+        enableUI(doc, true);
+      } else {
+        statusDot.className = 'status-dot offline';
+        statusText.textContent = '🔴 Disconnected from Binance';
+        retryBtn.style.display = 'inline-block';
+        if (chatStatus) { chatStatus.textContent = 'offline'; chatStatus.className = 'offline'; }
+        if (metricConnection) metricConnection.textContent = '🔴 Offline';
+        enableUI(doc, false);
+      }
+    }
+
+    function enableUI(doc, enabled) {
+      const elements = [
+        doc.getElementById('timerCard'),
+        doc.getElementById('btcCard'),
+        doc.getElementById('volumeCard'),
+        doc.getElementById('slaCard'),
+        doc.getElementById('highStat'),
+        doc.getElementById('lowStat'),
+        doc.getElementById('tradesStat'),
+        doc.getElementById('priceChartCard'),
+        doc.getElementById('volumeChartCard'),
+        doc.getElementById('timelineContainer'),
+        doc.getElementById('chatContainer'),
+        doc.getElementById('chatInput'),
+        doc.getElementById('chatSendBtn')
+      ];
+
+      elements.forEach(el => {
+        if (!el) return;
+        if (enabled) {
+          el.classList.remove('disabled');
+          if (el.tagName === 'INPUT' || el.tagName === 'BUTTON') {
+            el.disabled = false;
+          }
+        } else {
+          el.classList.add('disabled');
+          if (el.tagName === 'INPUT' || el.tagName === 'BUTTON') {
+            el.disabled = true;
+          }
+        }
+      });
+    }
+
+    // ---------- FORMAT HELPERS ----------
     function formatTime(seconds) {
       const mins = Math.floor(seconds / 60);
       const secs = seconds % 60;
       return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     }
 
+    function formatPrice(price) {
+      return '$' + price.toFixed(2);
+    }
+
+    function formatVolume(volume) {
+      if (volume >= 1000000000) return (volume / 1000000000).toFixed(2) + 'B';
+      if (volume >= 1000000) return (volume / 1000000).toFixed(2) + 'M';
+      if (volume >= 1000) return (volume / 1000).toFixed(2) + 'K';
+      return volume.toFixed(2);
+    }
+
+    // ---------- TIMER ----------
     function startTimer(doc) {
-      // Clear any existing timer
       if (doc._timerInterval) {
         clearInterval(doc._timerInterval);
         doc._timerInterval = null;
       }
-      
-      // Reset timer for this document instance
       timerSeconds = 0;
-      
-      // Update all timer displays in this document
       updateTimerDisplays(doc);
-      
-      // Start the timer
       doc._timerInterval = setInterval(() => {
         timerSeconds++;
         updateTimerDisplays(doc);
@@ -561,77 +976,401 @@
 
     function updateTimerDisplays(doc) {
       const formatted = formatTime(timerSeconds);
-      
-      // Update main timer display
       const timerEl = doc.getElementById('timerDisplay');
       if (timerEl) timerEl.textContent = formatted;
-      
-      // Update metrics page timer
       const metricTimer = doc.getElementById('metricTimer');
       if (metricTimer) metricTimer.textContent = formatted;
     }
 
+    // ---------- CHART INIT ----------
+    function initCharts(doc) {
+      // Price Chart
+      const priceCtx = doc.getElementById('priceChart').getContext('2d');
+      priceChartInstance = new Chart(priceCtx, {
+        type: 'line',
+        data: {
+          labels: Array.from({length: 30}, (_, i) => i + 1),
+          datasets: [{
+            label: 'BTC Price',
+            borderColor: '#E60000',
+            backgroundColor: 'rgba(230,0,0,0.1)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 1,
+            data: chartPrices
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: 0 // Disable animation for smoother updates
+          },
+          plugins: { 
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return '$' + context.parsed.y.toFixed(2);
+                }
+              }
+            }
+          },
+          scales: { 
+            y: { 
+              beginAtZero: false,
+              ticks: {
+                callback: function(value) {
+                  return '$' + value.toFixed(0);
+                }
+              }
+            },
+            x: { display: false }
+          }
+        }
+      });
+
+      // Volume Chart
+      const volumeCtx = doc.getElementById('volumeChart').getContext('2d');
+      volumeChartInstance = new Chart(volumeCtx, {
+        type: 'bar',
+        data: {
+          labels: Array.from({length: 30}, (_, i) => i + 1),
+          datasets: [{
+            label: 'Trade Volume',
+            backgroundColor: 'rgba(230,0,0,0.7)',
+            borderColor: '#E60000',
+            borderWidth: 1,
+            data: chartVolumes
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: 0 // Disable animation for smoother updates
+          },
+          plugins: { 
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return context.parsed.y.toFixed(4) + ' BTC';
+                }
+              }
+            }
+          },
+          scales: { 
+            y: { 
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return value.toFixed(4);
+                }
+              }
+            },
+            x: { display: false }
+          }
+        }
+      });
+    }
+
+    // ---------- THROTTLED CHART UPDATE ----------
+    function scheduleChartUpdate(price, volume) {
+      pendingPrice = price;
+      pendingVolume += volume;
+      hasPendingUpdate = true;
+    }
+
+    function processChartUpdate(doc) {
+      if (!hasPendingUpdate) return;
+      
+      // Update price chart (shift and add new price)
+      chartPrices.shift();
+      chartPrices.push(pendingPrice);
+      
+      // Update volume chart (shift and add new volume)
+      chartVolumes.shift();
+      chartVolumes.push(pendingVolume);
+      
+      // Update chart instances
+      if (priceChartInstance) {
+        priceChartInstance.data.datasets[0].data = chartPrices;
+        priceChartInstance.update('none');
+      }
+      
+      if (volumeChartInstance) {
+        volumeChartInstance.data.datasets[0].data = chartVolumes;
+        volumeChartInstance.update('none');
+      }
+      
+      // Reset pending
+      pendingVolume = 0;
+      hasPendingUpdate = false;
+    }
+
     // ---------- BINANCE WS ----------
-    function initBinanceWS(updateFn) {
-      if (ws && ws.readyState === WebSocket.OPEN) return;
-      if (ws) { try { ws.close(); } catch(e) {} ws = null; }
+    function initBinanceWS(doc) {
+      if (ws) {
+        try { ws.close(); ws = null; } catch(e) {}
+      }
 
       ws = new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@trade');
 
       ws.onopen = function() {
-        console.log('🔗 Binance WS connected');
+        console.log('₿ Binance WS connected');
+        isConnected = true;
+        reconnectAttempts = 0;
+        updateConnectionStatus(doc);
       };
 
       ws.onmessage = function(event) {
         try {
           const data = JSON.parse(event.data);
-          if (data && data.p) {
+          if (data && data.p && data.q) {
             const price = parseFloat(data.p);
+            const quantity = parseFloat(data.q) || 0;
+            
             if (!isNaN(price) && price > 0) {
+              currentPrice = price;
               lastPrice = price;
+              
+              // Update price history
               priceHistory.push(price);
-              if (priceHistory.length > 20) priceHistory.shift();
-              if (typeof updateFn === 'function') {
-                updateFn(price, priceHistory);
-              }
+              if (priceHistory.length > 100) priceHistory.shift();
+              
+              // Update high/low
+              if (price > highPrice) highPrice = price;
+              if (price < lowPrice) lowPrice = price;
+              
+              // Update volume
+              const usdtVolume = quantity * price;
+              volume24h += usdtVolume;
+              if (volume24h > 1000000000) volume24h = volume24h % 1000000000;
+              
+              // Update trade count
+              tradeCounter++;
+              tradeCount = tradeCounter;
+              setTimeout(() => { tradeCounter--; }, 60000);
+              
+              // Schedule chart update (throttled)
+              scheduleChartUpdate(price, quantity);
+              
+              // Add to timeline
+              const now = new Date();
+              const timeStr = now.toLocaleTimeString();
+              const direction = price > (priceHistory[priceHistory.length - 2] || price) ? 'up' : 'down';
+              timelineEntries.unshift({
+                time: timeStr,
+                price: price,
+                direction: direction,
+                quantity: quantity
+              });
+              if (timelineEntries.length > 20) timelineEntries.pop();
+              
+              // Update UI (non-chart elements)
+              updateBTCUI(doc);
             }
           }
-        } catch (err) {}
+        } catch (err) {
+          // Silent fail
+        }
       };
 
       ws.onerror = function(err) {
-        console.warn('WS error:', err);
+        console.warn('Binance WS error:', err);
+        isConnected = false;
+        updateConnectionStatus(doc);
       };
 
-      ws.onclose = function() {
+      ws.onclose = function(event) {
         console.log('🔌 Binance WS closed');
-        setTimeout(() => {
-          if (pipWindow || document.getElementById('dashboard').style.display !== 'none') {
-            initBinanceWS(updateFn);
-          }
-        }, 3000);
+        isConnected = false;
+        updateConnectionStatus(doc);
+        
+        if (!event.wasClean) {
+          const delay = Math.min(3000 * Math.pow(1.5, reconnectAttempts), 30000);
+          reconnectAttempts++;
+          setTimeout(() => {
+            if (doc && doc.getElementById('dashboard').style.display !== 'none') {
+              initBinanceWS(doc);
+            }
+          }, delay);
+        }
       };
+    }
+
+    // ---------- UPDATE UI ----------
+    function updateBTCUI(doc) {
+      // Price
+      const priceEl = doc.getElementById('btcPrice');
+      if (priceEl && currentPrice > 0) {
+        priceEl.textContent = formatPrice(currentPrice);
+      }
+      
+      // Price change
+      const changeEl = doc.getElementById('btcChange');
+      if (changeEl && priceHistory.length >= 2) {
+        const first = priceHistory[0];
+        const last = priceHistory[priceHistory.length-1];
+        if (first && last) {
+          const diff = ((last - first) / first * 100);
+          const sign = diff >= 0 ? '▲' : '▼';
+          const direction = diff >= 0 ? 'up' : 'down';
+          changeEl.textContent = `${sign} ${Math.abs(diff).toFixed(2)}%`;
+          changeEl.className = `card-change ${direction}`;
+        }
+      }
+      
+      // Volume
+      const volumeEl = doc.getElementById('btcVolume');
+      if (volumeEl && volume24h > 0) {
+        volumeEl.textContent = formatVolume(volume24h);
+      }
+      
+      // High/Low
+      const highEl = doc.getElementById('highPrice');
+      if (highEl && highPrice > 0) {
+        highEl.textContent = formatPrice(highPrice);
+      }
+      const lowEl = doc.getElementById('lowPrice');
+      if (lowEl && lowPrice < Infinity) {
+        lowEl.textContent = formatPrice(lowPrice);
+      }
+      
+      // Trade count
+      const tradeEl = doc.getElementById('tradeCount');
+      if (tradeEl) {
+        tradeEl.textContent = tradeCounter;
+      }
+      
+      // Metrics page
+      const metricBTC = doc.getElementById('metricBTC');
+      if (metricBTC) metricBTC.textContent = currentPrice > 0 ? formatPrice(currentPrice) : '--';
+      
+      const metricChange = doc.getElementById('metricChange');
+      if (metricChange && priceHistory.length >= 2) {
+        const first = priceHistory[0];
+        const last = priceHistory[priceHistory.length-1];
+        if (first && last) {
+          const diff = ((last - first) / first * 100);
+          const sign = diff >= 0 ? '+' : '';
+          metricChange.textContent = `${sign}${diff.toFixed(2)}%`;
+          metricChange.style.color = diff >= 0 ? '#2e7d32' : '#c62828';
+        }
+      }
+      
+      const metricHigh = doc.getElementById('metricHigh');
+      if (metricHigh) metricHigh.textContent = highPrice > 0 ? formatPrice(highPrice) : '--';
+      
+      const metricLow = doc.getElementById('metricLow');
+      if (metricLow) metricLow.textContent = lowPrice < Infinity ? formatPrice(lowPrice) : '--';
+      
+      const metricVolume = doc.getElementById('metricVolume');
+      if (metricVolume) metricVolume.textContent = volume24h > 0 ? formatVolume(volume24h) : '--';
+      
+      const metricTrades = doc.getElementById('metricTrades');
+      if (metricTrades) metricTrades.textContent = tradeCounter;
+      
+      // Timeline
+      updateTimeline(doc);
+    }
+
+    function updateTimeline(doc) {
+      const listEl = doc.getElementById('timelineList');
+      if (!listEl) return;
+      
+      if (timelineEntries.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:#888; padding:12px; font-size:0.85rem;">
+          ⏳ Waiting for trades...
+        </div>`;
+        return;
+      }
+      
+      let html = '';
+      timelineEntries.slice(0, 10).forEach((entry, index) => {
+        const arrow = entry.direction === 'up' ? '▲' : '▼';
+        const dirClass = entry.direction === 'up' ? 'up' : 'down';
+        html += `
+          <div class="timeline-item">
+            <span class="time">${entry.time}</span>
+            <span class="event">
+              BTC <span class="price">${formatPrice(entry.price)}</span>
+              <span class="direction ${dirClass}">${arrow}</span>
+              ${entry.quantity > 0 ? `<span style="color:#888;font-size:0.75rem;">(${entry.quantity.toFixed(4)})</span>` : ''}
+            </span>
+            <span style="font-size:0.7rem;color:#888;">#${index + 1}</span>
+          </div>
+        `;
+      });
+      listEl.innerHTML = html;
     }
 
     // ---------- CHATBOT ----------
     function getBotReply(msg) {
       const lower = msg.toLowerCase();
+      
       if (lower.includes('price') || lower.includes('btc') || lower.includes('bitcoin')) {
-        if (lastPrice > 0) return `💰 Current BTC price is <strong>$${lastPrice.toFixed(2)}</strong> (USDT).`;
-        else return `⏳ Waiting for price data... try again in a moment.`;
-      } else if (lower.includes('timer') || lower.includes('session') || lower.includes('time')) {
-        return `⏱️ Session timer is at <strong>${formatTime(timerSeconds)}</strong> since the dashboard opened.`;
-      } else if (lower.includes('hi') || lower.includes('hello') || lower.includes('hey')) {
-        return `👋 Hello! I'm your dashboard assistant. Ask me about BTC price, timer, or anything!`;
-      } else if (lower.includes('sla') || lower.includes('csat') || lower.includes('dashboard')) {
-        return `📊 SLA is around 92-98% and CSAT ~4.7/5. All metrics update live!`;
-      } else if (lower.includes('thanks') || lower.includes('thank')) {
-        return `🙌 You're welcome! Happy to help.`;
-      } else if (lower.includes('help')) {
-        return `🤖 I can answer about: BTC price, session timer, dashboard metrics, SLA, CSAT. Just ask!`;
-      } else {
-        return `🤔 Hmm, I'm not sure about that. Try asking about "BTC price", "timer", "dashboard", or "help".`;
+        if (currentPrice > 0 && isConnected) {
+          return `₿ Current BTC price is <strong>${formatPrice(currentPrice)}</strong> (USDT).`;
+        } else if (!isConnected) {
+          return `🔴 Binance is offline. Please check the connection.`;
+        } else {
+          return `⏳ Waiting for BTC price data...`;
+        }
       }
+      
+      if (lower.includes('high') || lower.includes('low')) {
+        if (highPrice > 0 && lowPrice < Infinity) {
+          return `📊 24h range: <strong>${formatPrice(lowPrice)}</strong> - <strong>${formatPrice(highPrice)}</strong>`;
+        }
+        return `⏳ Waiting for market data...`;
+      }
+      
+      if (lower.includes('volume') || lower.includes('vol')) {
+        if (volume24h > 0) {
+          return `📊 24h volume: <strong>${formatVolume(volume24h)}</strong> USDT`;
+        }
+        return `⏳ Waiting for volume data...`;
+      }
+      
+      if (lower.includes('chart') || lower.includes('charts') || lower.includes('graph')) {
+        return `📈 I'm showing 2 charts: <strong>Price History</strong> (line chart) and <strong>Trade Volume</strong> (bar chart). They update every 2 seconds for smooth viewing!`;
+      }
+      
+      if (lower.includes('timer') || lower.includes('session') || lower.includes('time')) {
+        return `⏱️ Session timer is at <strong>${formatTime(timerSeconds)}</strong> since the dashboard opened.`;
+      }
+      
+      if (lower.includes('connection') || lower.includes('status') || lower.includes('internet')) {
+        if (isConnected) {
+          return `🟢 Connection is <strong>online</strong> and stable. Connected to Binance WebSocket.`;
+        } else {
+          return `🔴 Connection is <strong>offline</strong>. Please check your internet or click Retry.`;
+        }
+      }
+      
+      if (lower.includes('trades') || lower.includes('trade count') || lower.includes('transactions')) {
+        return `🔄 <strong>${tradeCounter}</strong> trades in the last minute.`;
+      }
+      
+      if (lower.includes('hi') || lower.includes('hello') || lower.includes('hey')) {
+        return `👋 Hello! I'm your BTC assistant. Ask me about price, high/low, volume, charts, trades, or anything!`;
+      }
+      
+      if (lower.includes('sla') || lower.includes('csat') || lower.includes('dashboard')) {
+        return `📊 SLA is around 92-98% and CSAT ~4.7/5. All metrics update live!`;
+      }
+      
+      if (lower.includes('thanks') || lower.includes('thank')) {
+        return `🙌 You're welcome! Happy trading! ₿`;
+      }
+      
+      if (lower.includes('help')) {
+        return `🤖 I can answer about: BTC price, 24h high/low, volume, charts, trade count, session timer, connection status. Just ask!`;
+      }
+      
+      return `₿ I'm a BTC assistant! Try asking about "price", "high", "low", "volume", "charts", "trades", "timer", or "connection".`;
     }
 
     function setupChatbot(doc) {
@@ -693,8 +1432,6 @@
       btns.forEach(b => b.classList.remove('active'));
       const activeBtn = doc.querySelector(`.nav-btn[data-route="${route}"]`);
       if (activeBtn) activeBtn.classList.add('active');
-
-      currentRoute = route;
     }
 
     function setupNav(doc) {
@@ -734,6 +1471,24 @@
       }
     }
 
+    // ---------- INTERNET CHECK ----------
+    function checkInternetConnection(doc) {
+      fetch('https://api.binance.com/api/v3/ping', { method: 'HEAD', mode: 'cors', cache: 'no-cache' })
+        .then(() => {
+          if (!ws || ws.readyState !== WebSocket.OPEN) {
+            initBinanceWS(doc);
+          }
+        })
+        .catch(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            try { ws.close(); } catch(e) {}
+            ws = null;
+          }
+          isConnected = false;
+          updateConnectionStatus(doc);
+        });
+    }
+
     // ---------- DASHBOARD INIT ----------
     function initDashboard(doc, isPiP = false) {
       const dashboard = doc.getElementById('dashboard');
@@ -755,109 +1510,44 @@
         clockEl.textContent = new Date().toLocaleTimeString();
       }
 
-      // chart
-      const canvas = doc.getElementById('myChart');
-      if (canvas) {
-        if (doc._chartInstance) { doc._chartInstance.destroy(); doc._chartInstance = null; }
-        const ctx = canvas.getContext('2d');
-        doc._chartInstance = new Chart(ctx, {
-          type: 'line',
-          data: {
-            labels: ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19','20'],
-            datasets: [{
-              label: 'BTC price',
-              borderColor: '#E60000',
-              backgroundColor: 'rgba(230,0,0,0.08)',
-              fill: true,
-              tension: 0.3,
-              data: Array(20).fill(0)
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: false } }
-          }
-        });
-        if (doc._chartInstance && priceHistory.length > 0) {
-          const data = doc._chartInstance.data.datasets[0].data;
-          for (let i = 0; i < data.length; i++) {
-            data[i] = priceHistory[i] || lastPrice || 0;
-          }
-          doc._chartInstance.update();
-        }
-      }
+      // Init charts
+      initCharts(doc);
 
-      // Start the timer (counts up from 0)
+      // Start timer
       startTimer(doc);
 
-      // price update function
-      function updatePriceUI(price, history) {
-        const priceEl = doc.getElementById('btcPrice');
-        if (priceEl) priceEl.textContent = '$' + price.toFixed(2);
-        const changeEl = doc.getElementById('priceChange');
-        if (changeEl && history.length >= 2) {
-          const first = history[0];
-          const last = history[history.length-1];
-          if (first && last) {
-            const diff = ((last - first) / first * 100);
-            const sign = diff >= 0 ? '▲' : '▼';
-            changeEl.textContent = `${sign} ${Math.abs(diff).toFixed(2)}%`;
-            changeEl.style.color = diff >= 0 ? '#2e7d32' : '#c62828';
-          }
-        }
-        if (doc._chartInstance && history.length > 0) {
-          const data = doc._chartInstance.data.datasets[0].data;
-          for (let i = 0; i < data.length; i++) {
-            data[i] = history[i] || history[history.length-1] || 0;
-          }
-          doc._chartInstance.update();
-        }
+      // Initialize WebSocket
+      initBinanceWS(doc);
 
-        const metricBTC = doc.getElementById('metricBTC');
-        if (metricBTC) metricBTC.textContent = '$' + price.toFixed(2);
-      }
+      // Start chart update interval (every 2 seconds)
+      chartUpdateInterval = setInterval(() => {
+        processChartUpdate(doc);
+      }, 2000);
 
-      doc._binanceUpdate = updatePriceUI;
-
-      // start WS
-      if (!ws || ws.readyState !== WebSocket.OPEN) {
-        initBinanceWS((price, history) => {
-          if (!window._activeDocs) window._activeDocs = new Set();
-          window._activeDocs.add(doc);
-          for (let d of window._activeDocs) {
-            if (d && d._binanceUpdate) {
-              d._binanceUpdate(price, history);
-            }
-          }
+      // Setup retry button
+      const retryBtn = doc.getElementById('retryBtn');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', function() {
+          initBinanceWS(doc);
         });
-      } else if (lastPrice > 0) {
-        updatePriceUI(lastPrice, priceHistory);
       }
 
-      // random updates for metrics & cards
+      // Periodic internet check
+      if (doc._connectionCheckInterval) {
+        clearInterval(doc._connectionCheckInterval);
+      }
+      doc._connectionCheckInterval = setInterval(() => {
+        checkInternetConnection(doc);
+      }, 30000);
+      setTimeout(() => checkInternetConnection(doc), 5000);
+
+      // Random updates for SLA
       if (doc._updateInterval) clearInterval(doc._updateInterval);
       doc._updateInterval = setInterval(() => {
         const sla = (90 + Math.random() * 10).toFixed(1);
-        const csat = (4 + Math.random()).toFixed(2);
-        const aht = `${2+Math.floor(Math.random()*4)}:${Math.floor(Math.random()*60).toString().padStart(2,'0')}`;
-        const calls = Math.floor(Math.random() * 300);
-
         const slaEl = doc.getElementById('sla');
         if (slaEl) slaEl.textContent = sla + '%';
-        const csatEl = doc.getElementById('csat');
-        if (csatEl) csatEl.textContent = csat;
-
-        const mSLA = doc.getElementById('metricSLA');
-        if (mSLA) mSLA.textContent = sla + '%';
-        const mCSAT = doc.getElementById('metricCSAT');
-        if (mCSAT) mCSAT.textContent = csat;
-        const mAHT = doc.getElementById('metricAHT');
-        if (mAHT) mAHT.textContent = aht;
-        const mCalls = doc.getElementById('metricCalls');
-        if (mCalls) mCalls.textContent = calls;
-      }, 2000);
+      }, 3000);
 
       setupNav(doc);
       navigateTo('home', doc);
@@ -872,14 +1562,12 @@
       }
       try {
         pipWindow = await window.documentPictureInPicture.requestWindow({
-          width: 520,
-          height: 760
+          width: 500,
+          height: 780
         });
         
-        // Copy styles and meta
         pipWindow.document.head.innerHTML = document.head.innerHTML;
         
-        // Add viewport meta for proper sizing
         const meta = pipWindow.document.createElement('meta');
         meta.name = 'viewport';
         meta.content = 'width=device-width, initial-scale=1.0';
@@ -901,21 +1589,26 @@
           if (doc._clockInterval) clearInterval(doc._clockInterval);
           if (doc._updateInterval) clearInterval(doc._updateInterval);
           if (doc._timerInterval) clearInterval(doc._timerInterval);
-          if (doc._chartInstance) {
-            doc._chartInstance.destroy();
-            doc._chartInstance = null;
-          }
+          if (doc._connectionCheckInterval) clearInterval(doc._connectionCheckInterval);
           if (doc._chatCleanup) doc._chatCleanup();
+          
+          // Clear chart update interval
+          if (chartUpdateInterval) {
+            clearInterval(chartUpdateInterval);
+            chartUpdateInterval = null;
+          }
+          
+          // Destroy charts
+          if (priceChartInstance) { priceChartInstance.destroy(); priceChartInstance = null; }
+          if (volumeChartInstance) { volumeChartInstance.destroy(); volumeChartInstance = null; }
+          
           if (window._activeDocs) window._activeDocs.delete(doc);
+          
+          if (window._activeDocs && window._activeDocs.size === 0) {
+            if (ws) { try { ws.close(); ws = null; } catch(e) {} }
+          }
           pipWindow = null;
         });
-
-        // Try to hide the URL bar by scrolling
-        setTimeout(() => {
-          if (pipWindow) {
-            pipWindow.scrollTo(0, 1);
-          }
-        }, 100);
 
       } catch (err) {
         console.warn('PiP error:', err);
@@ -926,8 +1619,7 @@
     // ---------- MAIN ----------
     document.addEventListener('DOMContentLoaded', function() {
       document.getElementById('openPiPBtn').addEventListener('click', openPiP);
-      console.log('🚀 Click button to open PiP with Session Timer (counts up from 0)');
-      console.log('ℹ️ Note: The browser URL bar will still be visible as it\'s part of the PiP window chrome.');
+      console.log('₿ Click button to open PiP with BTC + 2 Charts (throttled to 2s)');
     });
 
     window.openPiP = openPiP;
