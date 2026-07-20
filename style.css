@@ -1,0 +1,342 @@
+/* minimal custom style – main page only */
+      body {
+        background: #f1f5f9;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        
+      }
+      .card {
+        transition: 0.2s;
+        height: 250px
+      }
+      .container {
+       padding-top: 70px;
+      }
+      /* fixed top navbar (main) */
+      .top-navbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1050;
+        background: #1f1f1f;
+        color: #f0f4ff;
+        padding: 0.6rem 1.8rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        backdrop-filter: blur(6px);
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      }
+      .vodafone-logo {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+        font-size: 1.1rem;
+      }
+      .vodafone-logo img {
+        width: 36px;
+        height: auto;
+      }
+      .user-profile {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: rgba(255,255,255,0.08);
+        padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+        border-radius: 40px;
+      }
+      .avatar {
+        width: 32px;
+        height: 32px;
+        background: #e60000;
+        border-radius: 40px;
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+        color: white;
+      }
+      #openPiPBtn {
+        background: rgba(255,255,255,0.12);
+        border: 1px solid rgba(255,255,255,0.15);
+        color: white;
+        border-radius: 40px;
+        padding: 0.25rem 1.1rem;
+        font-size: 0.8rem;
+        font-weight: 500;
+        transition: 0.2s;
+      }
+      #openPiPBtn:hover {
+        background: #3b82f6;
+        border-color: #3b82f6;
+      }
+      /* welcome section */
+      .welcome-section {
+        background: white;
+        border-radius: 32px;
+        padding: 2.5rem 2rem;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.02);
+        max-width: 720px;
+        margin: 2rem auto;
+        text-align: center;
+      }
+      .welcome-section h1 {
+        font-weight: 600;
+        font-size: 2.2rem;
+      }
+      .welcome-section p {
+        color: #475569;
+        font-size: 1.05rem;
+      }
+
+      /* ===== PIP MODE STYLES (creative design) ===== */
+      .pip-mode .dashboard {
+        padding: 0.2rem 0.6rem;
+        background: #f8fafc;
+      }
+      .pip-mode .custom-titlebar {
+        background: #970505;
+        padding: 0.6rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 0;
+        color: white;
+        border-bottom: 2px solid #080808;
+      }
+      .pip-mode .titlebar-left .titlebar-title {
+        font-weight: 600;
+        font-size: 0.85rem;
+        letter-spacing: 0.02em;
+        color: #f1f5f9;
+      }
+      .pip-mode .titlebar-actions {
+        display: flex;
+        gap: 0.5rem;
+        color: #94a3b8;
+        font-size: 0.8rem;
+      }
+      .pip-mode .titlebar-actions span {
+        cursor: pointer;
+        padding: 0 0.2rem;
+        transition: 0.2s;
+      }
+      .pip-mode .titlebar-actions span:hover {
+        color: #ffffff;
+      }
+      
+      /* Status bar container: flex row with two items */
+      .pip-mode .status-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem;
+        margin: 0.3rem 0;
+        flex-wrap: wrap;
+      }
+      .pip-mode .connection-status {
+        font-size: 0.6rem;
+        padding: 0.15rem 0.7rem;
+        background: #eef2ff;
+        border-radius: 40px;
+        border: 1px solid #dbeafe;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        white-space: nowrap;
+      }
+      .pip-mode .connection-status .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 40px;
+        display: inline-block;
+      }
+      .pip-mode .connection-status .status-dot.online { background: #22c55e; }
+      .pip-mode .connection-status .status-dot.offline { background: #ef4444; }
+      .pip-mode .connection-status .status-text {
+        font-weight: 500;
+        color: #1e293b;
+      }
+      .pip-mode .connection-status .retry-btn {
+        background: transparent;
+        border: none;
+        color: #2563eb;
+        font-weight: 500;
+        padding: 0 0.2rem;
+        font-size: 0.6rem;
+      }
+      
+      /* Date/time display */
+      .pip-mode .datetime-display {
+        font-size: 0.6rem;
+        font-weight: 500;
+        color: #1e293b;
+        background: #f1f5f9;
+        padding: 0.15rem 0.7rem;
+        border-radius: 40px;
+        border: 1px solid #e2e8f0;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+      }
+      .pip-mode .datetime-display i {
+        color: #64748b;
+        font-size: 0.55rem;
+      }
+      
+      .pip-mode .navbar-custom { display: none; }
+      .pip-mode .page { display: block !important; }
+      .pip-mode #page-home { display: block !important; }
+      .pip-mode #page-metrics, .pip-mode #page-chat, .pip-mode #page-settings { display: none !important; }
+
+      /* Cards grid – 3 cards in 3 lines */
+      .pip-mode .cards-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+        margin-bottom: 0.4rem;
+      }
+      .pip-mode .cards-grid .card {
+        flex: 1 1 auto;
+        width: 100%;
+        padding: 0.7rem 0.8rem 0.5rem;
+        border-radius: 18px;
+        background: #ffffff;
+        border: 1px solid #e9edf4;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        transition: 0.15s;
+      }
+      .pip-mode .cards-grid .card:hover {
+        border-color: #b9c7da;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.04);
+      }
+      .pip-mode .card-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #1e293b;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        margin-bottom: 0.3rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .pip-mode .card-label i {
+        color: #970505;
+        margin-right: 0.3rem;
+      }
+      .pip-mode .card-label .search-mini {
+        border: 1px solid #e2e8f0;
+        border-radius: 40px;
+        padding: 0.1rem 0.6rem;
+        font-size: 0.6rem;
+        background: #f8fafc;
+        width: 100px;
+        transition: 0.2s;
+        font-weight: 400;
+        color: #1e293b;
+      }
+      .pip-mode .card-label .search-mini:focus {
+        outline: 2px solid #3b82f640;
+        border-color: #3b82f6;
+        background: white;
+      }
+      .pip-mode .card-label .search-mini::placeholder {
+        color: #94a3b8;
+        font-weight: 300;
+      }
+
+      /* tag groups */
+      .pip-mode .tag-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.4rem;
+        margin-top: 0.2rem;
+      }
+      .pip-mode .tag-group .badge {
+        font-weight: 500;
+        font-size: 0.6rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 40px;
+        background: #f1f5f9;
+        color: #1e293b;
+        border: 1px solid #e2e8f0;
+        transition: 0.1s;
+      }
+      .pip-mode .tag-group .badge i {
+        margin-right: 0.15rem;
+      }
+      .pip-mode .tag-group .badge:hover {
+        background: #eef2ff;
+        border-color: #b9c7da;
+      }
+      .pip-mode .tag-group .badge.bg-primary {
+  background: #fee !important;
+  color: #000 !important;
+  border-color: #febfbf;
+}
+
+      /* timeline inside cards */
+      .pip-mode .card-timeline {
+        margin-top: 0.4rem;
+        max-height: 250px;
+        overflow-y: auto;
+        font-size: 0.6rem;
+        border-top: 1px solid #f1f5f9;
+        padding-top: 0.3rem;
+        scrollbar-width: thin;
+      }
+      .pip-mode .card-timeline::-webkit-scrollbar {
+        width: 2px;
+      }
+      .pip-mode .card-timeline::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+      }
+      .pip-mode .card-timeline .timeline-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.1rem 0;
+        border-bottom: 1px solid #f8fafc;
+        color: #475569;
+      }
+      .pip-mode .card-timeline .timeline-item .time {
+        color: #94a3b8;
+        font-size: 0.55rem;
+      }
+      .pip-mode .card-timeline .timeline-item .value {
+        font-weight: 500;
+        color: #0f172a;
+      }
+      .pip-mode .card-timeline .timeline-item .direction-up { color: #16a34a; }
+      .pip-mode .card-timeline .timeline-item .direction-down { color: #dc2626; }
+
+      /* chart card */
+      .pip-mode .chart-card-inner {
+        margin-top: 0.2rem;
+      }
+      .pip-mode .chart-card-inner canvas {
+        width: 100% !important;
+        height: 100px !important;
+      }
+      .pip-mode .chart-stats {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.5rem;
+        color: #64748b;
+        padding: 0.1rem 0.1rem 0;
+      }
+
+      .pip-mode .dashboard { max-width: 100%; padding: 0; }
+      .pip-mode .card-meta { display: none; }
+
+      /* scrollable pip body */
+      .pip-scroll {
+        max-height: 640px;
+        overflow-y: auto;
+        padding-right: 0.2rem;
+      }
+      .pip-scroll::-webkit-scrollbar { width: 3px; }
+      .pip-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
